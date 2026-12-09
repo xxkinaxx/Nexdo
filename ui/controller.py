@@ -17,6 +17,7 @@ StorageError (seperti core). UI sudah menampilkannya sebagai pesan error.
 """
 
 from .placeholder_data import get_sample_tasks
+from core import task_manager
 
 
 def _todo(name, *details):
@@ -102,3 +103,62 @@ class PlaceholderController:
         berdasarkan deadline/tanggal tertentu.
         """
         _todo("on_date_selected", date_str)
+
+class CoreController:
+    """Penghubung antara UI CustomTkinter dan logic di core/task_manager.py."""
+
+    def get_tasks(self):
+        return task_manager.get_all_tasks()
+
+    def search_tasks(self, keyword):
+        return task_manager.search_tasks(keyword)
+
+    def filter_tasks(self, criteria):
+        tasks = task_manager.get_all_tasks()
+        status = criteria.get("status")
+        priority = criteria.get("priority")
+        category = criteria.get("category")
+
+        filtered = []
+        for task in tasks:
+            if status and task.get("status") != status:
+                continue
+            if priority and task.get("priority") != priority:
+                continue
+            if category and task.get("category", "").lower() != category.lower():
+                continue
+            filtered.append(task)
+        return filtered
+
+    def add_task(self, values):
+        task_manager.add_task(
+            title=values["title"],
+            deadline=values["deadline"],
+            task_date=values.get("task_date") or None,
+            description=values.get("description", ""),
+            priority=values.get("priority", "Medium"),
+            category=values.get("category", "General"),
+            status=values.get("status", "Pending"),
+        )
+
+    def update_task(self, task_id, values):
+        task_manager.update_task(
+            task_id,
+            title=values.get("title"),
+            description=values.get("description"),
+            task_date=values.get("task_date") or None,
+            deadline=values.get("deadline"),
+            priority=values.get("priority"),
+            category=values.get("category"),
+            status=values.get("status"),
+        )
+
+    def change_status(self, task_id, status):
+        task_manager.update_task_status(task_id, status)
+
+    def delete_task(self, task_id):
+        task_manager.delete_task(task_id)
+
+    def on_date_selected(self, date_str):
+        # Disiapkan jika nanti ingin memfilter tugas berdasarkan tanggal kalender
+        pass

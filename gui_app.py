@@ -13,7 +13,7 @@ except ImportError:
           "Jalankan dulu:  pip install -r requirements.txt")
     sys.exit(1)
 
-from ui.controller import PlaceholderController
+from ui.controller import CoreController
 from ui.main_window import NexdoApp
 
 
@@ -22,7 +22,7 @@ def main():
     ctk.set_default_color_theme("blue")
     # TODO (rekan tim): ganti PlaceholderController dengan controller yang
     # memakai core/task_manager.py (lihat petunjuk di ui/controller.py).
-    app = NexdoApp(controller=PlaceholderController())
+    app = NexdoApp(controller=CoreController())
     app.mainloop()
 
 
