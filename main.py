@@ -1,9 +1,14 @@
-"""NEXDO Task Manager - entry point dan menu CLI.
+"""NEXDO Task Manager - entry point.
+
+    python main.py          -> tampilan GUI (CustomTkinter)
+    python main.py --cli    -> versi terminal (menu teks)
 
 File ini hanya mengurus tampilan dan input pengguna.
 Seluruh logika tugas ada di core/task_manager.py.
 """
 
+import argparse
+import sys
 from datetime import date
 
 from core import task_manager as tm
@@ -212,7 +217,8 @@ ACTIONS = {
 # Program utama
 # ---------------------------------------------------------------------------
 
-def main():
+def run_cli():
+    """Menjalankan menu terminal."""
     while True:
         print(MENU)
         choice = input("Select menu: ").strip()
@@ -232,6 +238,35 @@ def main():
             print(f"\n[ERROR] {err}")
 
         input("\nTekan Enter untuk kembali ke menu...")
+
+
+def run_gui():
+    """Menjalankan tampilan GUI (butuh customtkinter)."""
+    try:
+        import customtkinter as ctk
+    except ImportError:
+        print("CustomTkinter belum tersedia.\n"
+              "Jalankan:  pip install -r requirements.txt\n"
+              "(Di Linux, pasang juga tkinter:  sudo apt install python3-tk)\n"
+              "Atau pakai versi terminal:  python main.py --cli")
+        sys.exit(1)
+
+    from ui.main_window import NexdoApp
+
+    ctk.set_appearance_mode("System")  # ikuti tema Windows/macOS
+    ctk.set_default_color_theme("blue")
+    NexdoApp().mainloop()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="NEXDO Task Manager")
+    parser.add_argument("--cli", action="store_true",
+                        help="jalankan versi terminal (tanpa GUI)")
+    args = parser.parse_args()
+    if args.cli:
+        run_cli()
+    else:
+        run_gui()
 
 
 if __name__ == "__main__":

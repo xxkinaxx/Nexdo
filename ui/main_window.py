@@ -1,8 +1,7 @@
-"""Jendela utama NEXDO (CustomTkinter) - versi UI dengan placeholder.
+"""Jendela utama NEXDO (CustomTkinter).
 
 File ini hanya mengurus tampilan. Semua data diambil dan diubah lewat
-`controller` (lihat ui/controller.py). Untuk menyambungkan logic, cukup
-berikan controller yang sebenarnya ke NexdoApp(controller=...).
+`controller` (ui/core_controller.py), yang memanggil core/task_manager.py.
 """
 
 from tkinter import messagebox
@@ -13,7 +12,7 @@ from core import task_manager as tm  # hanya untuk konstanta & tipe exception
 from core.storage import StorageError
 
 from .calendar_widget import CalendarView
-from .controller import PlaceholderController
+from .core_controller import CoreController
 from .task_form import TaskForm
 from .theme import DANGER, DANGER_HOVER, DEFAULT_COLOR, PRIORITY_COLORS, STATUS_COLORS
 
@@ -29,7 +28,7 @@ class NexdoApp(ctk.CTk):
 
     def __init__(self, controller=None):
         super().__init__()
-        self.controller = controller or PlaceholderController()
+        self.controller = controller or CoreController()
 
         self.title("NEXDO Task Manager")
         self.geometry("1180x780")
@@ -107,6 +106,12 @@ class NexdoApp(ctk.CTk):
                      font=ctk.CTkFont(size=20, weight="bold")).pack(side="left")
         self.count_label = ctk.CTkLabel(list_header, text="", text_color=GRAY_TEXT)
         self.count_label.pack(side="left", padx=10)
+        # Muncul hanya saat daftar sedang menampilkan sebagian tugas
+        # (hasil search / filter / klik tanggal) untuk kembali ke semua tugas.
+        self.show_all_button = ctk.CTkButton(
+            list_header, text="Show all", width=84, height=26,
+            fg_color=("gray78", "gray28"), hover_color=("gray70", "gray35"),
+            text_color=TEXT_COLOR, command=self.refresh)
 
         self.list_container = ctk.CTkFrame(self.content, fg_color="transparent")
         self.list_container.pack(fill="x")
@@ -251,8 +256,19 @@ class NexdoApp(ctk.CTk):
                      text_color="#E5484D" if error else GRAY_TEXT,
                      wraplength=560).pack(pady=40)
 
-    def _show_tasks(self, tasks, empty_text=None):
-        """Menggambar daftar kartu tugas (kalender tidak ikut berubah)."""
+    def _set_show_all_visible(self, visible):
+        if visible:
+            self.show_all_button.pack(side="left")
+        else:
+            self.show_all_button.pack_forget()
+
+    def _show_tasks(self, tasks, empty_text=None, subset=False):
+        """Menggambar daftar kartu tugas (kalender tidak ikut berubah).
+
+        subset=True berarti ini hasil search/filter/klik tanggal, sehingga
+        tombol "Show all" ditampilkan.
+        """
+        self._set_show_all_visible(subset)
         if not tasks:
             self._render_message(empty_text or
                                  "Belum ada tugas.\nKlik \"+ New Task\" untuk memulai.")
@@ -329,7 +345,8 @@ class NexdoApp(ctk.CTk):
         results = self._safe(lambda: self.controller.search_tasks(keyword),
                              "Pencarian gagal")
         if results is not None:
-            self._show_tasks(results, empty_text="Tidak ada tugas yang cocok.")
+            self._show_tasks(results, empty_text="Tidak ada tugas yang cocok.",
+                             subset=True)
 
     def apply_filter(self):
         status = self.filter_status.get()
@@ -343,7 +360,8 @@ class NexdoApp(ctk.CTk):
         results = self._safe(lambda: self.controller.filter_tasks(criteria),
                              "Filter gagal")
         if results is not None:
-            self._show_tasks(results, empty_text="Tidak ada tugas yang sesuai filter.")
+            self._show_tasks(results, empty_text="Tidak ada tugas yang sesuai filter.",
+                             subset=True)
 
     def reset_filter(self):
         self.filter_status.set("All")
@@ -352,7 +370,11 @@ class NexdoApp(ctk.CTk):
         self.refresh()
 
     def _on_calendar_click(self, date_str):
-        self._safe(lambda: self.controller.on_date_selected(date_str))
+        """Klik tanggal di kalender -> daftar menampilkan tugas dengan deadline itu."""
+        results = self._safe(lambda: self.controller.on_date_selected(date_str))
+        if results is not None:
+            self._show_tasks(results, empty_text=f"Tidak ada deadline pada {date_str}.",
+                             subset=True)
 
     def change_status(self, task_id, status):
         self._safe(lambda: self.controller.change_status(task_id, status),
